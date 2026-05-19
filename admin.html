@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Order Fulfilment Center</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3109/3109841.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="admin-body">
+
+  <header class="admin-header">
+    <div class="container header-flex">
+      <h1><i class="fas fa-sliders-h"></i> Admin Control Console</h1>
+      <span class="live-indicator"><span class="pulse-dot"></span> Live Pipeline Active</span>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    <!-- Filter Control Navigation Bars -->
+    <div class="admin-filter-bar">
+      <button class="filter-tab active" data-status="all">All Orders (<span id="count-all">0</span>)</button>
+      <button class="filter-tab" data-status="pending">Pending (<span id="count-pending">0</span>)</button>
+      <button class="filter-tab" data-status="completed">Completed (<span id="count-completed">0</span>)</button>
+    </div>
+
+    <section class="orders-section">
+      <div class="orders-wrapper" id="orders-log-container">
+        <div class="loading-state">Connecting to Firebase Realtime Stream...</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+    import { firebaseConfig } from "./env.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    
+    const logContainer = document.getElementById("orders-log-container");
+    let completeOrdersCache = [];
+    let activeFilterScope = "all";
+
+    // Setup filter button listeners
+    document.querySelectorAll(".filter-tab").forEach(tab => {
+      tab.addEventListener("click", (e) => {
+        document.querySelectorAll(".filter-tab").forEach(t => t.classList.remove("active"));
+        e.currentTarget.classList.add("active");
+        activeFilterScope = e.currentTarget.dataset.status;
+        renderFilteredOrders();
+      });
+    });
+
+    // Establish live listener loop on incoming database orders
+    onValue(ref(db, 'orders'), (snapshot) => {
+      const data = snapshot.val();
+      
+      if (!data) {
+        completeOrdersCache = [];
+        updateMetricsRow();
+        logContainer.innerHTML = `<div class="empty-state"><i class="fas fa-box-open"></i> No incoming orders recorded.</div>`;
+        return;
+      }
+
+      // Format incoming object arrays chronologically (Newest first)
+      completeOrdersCache = Object.entries(data).map(([id, payload]) => ({
+        id,
+        ...payload,
+        status: payload.status || "pending" // Fallback fallback safety flag
+      })).reverse();
+
+      updateMetricsRow();
+      renderFilteredOrders();
+    });
+
+    // Compute metric counter readouts for navigation buttons
+    function updateMetricsRow() {
+      const allCount = completeOrdersCache.length;
+      const pendingCount = completeOrdersCache.filter(o => o.status === "pending").length;
+      const completedCount = completeOrdersCache.filter(o => o.status === "completed").length;
+
+      document.getElementById("count-all").innerText = allCount;
+      document.getElementById("count-pending").innerText = pendingCount;
+      document.getElementById("count-completed").innerText = completedCount;
+    }
+
+    // Render filtered subset elements out into workspace layout views
+    function renderFilteredOrders() {
+      logContainer.innerHTML = "";
+
+      const workingSubset = completeOrdersCache.filter(order => {
+        if (activeFilterScope === "all") return true;
+        return order.status === activeFilterScope;
+      });
+
+      if (workingSubset.length === 0) {
+        logContainer.innerHTML = `<div class="empty-state"><i class="fas fa-folder-open"></i> No ${activeFilterScope} orders found.</div>`;
+        return;
+      }
+
+      workingSubset.forEach(order => {
+        const itemRows = order.items.map(item => `
+          <tr>
+            <td>${item.name}</td>
+            <td><strong>x${item.quantity}</strong></td>
+            <td>₦${item.price.toLocaleString()}</td>
+          </tr>
+        `).join('');
+
+        // Determine control button action paths dynamically based on active lifecycle phase
+        const actionButtonMarkup = order.status === "pending" 
+          ? `<button class="status-action-btn complete-trigger" data-id="${order.id}"><i class="fas fa-check"></i> Mark as Completed</button>`
+          : `<button class="status-action-btn revert-trigger" data-id="${order.id}"><i class="fas fa-undo"></i> Revert to Pending</button>`;
+
+        const card = document.createElement("div");
+        card.className = `order-log-card state-${order.status}`;
+        card.innerHTML = `
+          <div class="order-card-header">
+            <div>
+              <span class="order-id">ID: ${order.id}</span>
+              <div class="order-time">${new Date(order.timestamp).toLocaleString()}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span class="status-badge indicator-${order.status}">${order.status}</span>
+              <span class="order-badge-total">₦${order.grandTotal.toLocaleString()}</span>
+            </div>
+          </div>
+          <div class="order-card-body">
+            <div class="client-details">
+              <h4>Customer Delivery Profile</h4>
+              <p><i class="fas fa-user"></i> ${order.customer.fullName}</p>
+              <p><i class="fas fa-phone"></i> ${order.customer.phone}</p>
+              <p><i class="fas fa-map-marker-alt"></i> ${order.customer.address}</p>
+            </div>
+            <div class="manifest-table-wrapper">
+              <h4>Ordered Manifest</h4>
+              <table class="manifest-table">
+                <thead>
+                  <tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr>
+                </thead>
+                <tbody>${itemRows}</tbody>
+              </table>
+            </div>
+          </div>
+          <div class="order-card-footer">
+            ${actionButtonMarkup}
+          </div>
+        `;
+        logContainer.appendChild(card);
+      });
+
+      registerDashboardActionListeners();
+    }
+
+    function registerDashboardActionListeners() {
+      // Connect Completed buttons
+      document.querySelectorAll(".complete-trigger").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const targetId = e.currentTarget.dataset.id;
+          await updateOrderStatusValue(targetId, "completed");
+        });
+      });
+
+      // Connect Revert buttons
+      document.querySelectorAll(".revert-trigger").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const targetId = e.currentTarget.dataset.id;
+          await updateOrderStatusValue(targetId, "pending");
+        });
+      });
+    }
+
+    // Direct Database State Mutator Method Call 
+    async function updateOrderStatusValue(orderId, targetStatus) {
+      try {
+        const structuralRefNode = ref(db, `orders/${orderId}`);
+        await update(structuralRefNode, { status: targetStatus });
+      } catch (err) {
+        alert("Database connection sync dropped. Verify authorization rule parameters.");
+      }
+    }
+  </script>
+</body>
+</html>

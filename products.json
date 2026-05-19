@@ -1,0 +1,23 @@
+[
+  {
+    "id": "watch_001",
+    "name": "Naviforce Luxury Chronograph Male Wristwatch",
+    "description": "Premium water-resistant quartz watch featuring a genuine leather strap, functional multi-dial chronograph display, auto-date tracking, and luminous hands for visibility in low light.",
+    "normalPrice": 45000,
+    "discountPrice": 32500,
+    "images": [
+      "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/74/1755483/1.jpg",
+      "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/74/1755483/2.jpg"
+    ]
+  },
+  {
+    "id": "watch_002",
+    "name": "Curren Minimalist Quartz Stainless Steel Watch",
+    "description": "Ultra-thin, sleek analog luxury watch built with a high-grade durable mesh stainless steel band. Perfect for both minimalist corporate environments and casual lifestyle wear.",
+    "normalPrice": 28000,
+    "discountPrice": null,
+    "images": [
+      "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/01/234567/1.jpg"
+    ]
+  }
+]

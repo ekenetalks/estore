@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timepiece Nigeria</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3109/3109841.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- Jumia Themed Header -->
+  <header class="main-header">
+    <div class="header-container">
+      <a href="index.html" class="logo">TIMEPIECE<span>.NG</span></a>
+      <div class="cart-btn" id="open-cart-btn">
+        <i class="fas fa-shopping-cart"></i>
+        <span class="cart-label">Cart</span>
+        <span id="cart-count-badge" class="badge">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Marketplace Container -->
+  <main class="container">
+    <section class="catalog-section">
+      <h2 class="section-title">Top Deals on Wristwatches</h2>
+      <div class="products-grid" id="products-container">
+        <!-- Dynamic injection via script.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Persistent Sliding Cart Drawer Sidebar -->
+  <div class="cart-drawer-overlay" id="cart-overlay"></div>
+  <aside class="cart-drawer" id="cart-drawer">
+    <div class="drawer-header">
+      <h3>Shopping Cart (<span id="drawer-count">0</span>)</h3>
+      <button class="close-drawer-btn" id="close-cart-btn"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="drawer-body">
+      <div class="cart-items-list" id="cart-items-container">
+        <!-- Dynamic injection via script.js -->
+      </div>
+      <div class="cart-summary-box">
+        <div class="summary-line"><span>Total:</span><span id="cart-total-price">₦0</span></div>
+        <button class="checkout-btn" id="checkout-trigger-btn" disabled>Proceed to Checkout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Shared Modal Window (Dual Use: Info Popups & Checkout Form) -->
+  <div class="modal-overlay" id="global-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Notification</h3>
+        <button class="close-modal-btn" id="close-modal-btn"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" id="modal-content">
+        <!-- Dynamic injection via script.js -->
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
